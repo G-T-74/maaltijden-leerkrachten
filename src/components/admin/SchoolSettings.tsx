@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { 
   getSchoolsWithDeadlines, 
   updateSchoolDeadline, 
@@ -118,6 +118,52 @@ export default function SchoolSettings() {
   const [removingLockKey, setRemovingLockKey] = useState<string | null>(null)
   const [lockError, setLockError] = useState<string | null>(null)
   const [lockSuccess, setLockSuccess] = useState<string | null>(null)
+  const [locksViewMode, setLocksViewMode] = useState<'bySchool' | 'all'>('bySchool')
+  const [expandedLockSchools, setExpandedLockSchools] = useState<Record<string, boolean>>({})
+
+  // Groepeer geplande/actieve sluitingen per school voor multi-school beheerders
+  const locksBySchool = useMemo(() => {
+    const groupsMap = new Map<string, { schoolId: string; schoolName: string; locks: any[] }>()
+
+    schools.forEach(s => {
+      groupsMap.set(s.id, { schoolId: s.id, schoolName: s.name, locks: [] })
+    })
+
+    activeLocks.forEach(l => {
+      const sId = l.school_id
+      const existing = groupsMap.get(sId)
+      if (existing) {
+        existing.locks.push(l)
+      } else {
+        groupsMap.set(sId, {
+          schoolId: sId,
+          schoolName: l.schools?.name || 'Onbekend',
+          locks: [l]
+        })
+      }
+    })
+
+    return Array.from(groupsMap.values())
+  }, [schools, activeLocks])
+
+  const toggleLockSchool = (schoolId: string) => {
+    setExpandedLockSchools(prev => ({
+      ...prev,
+      [schoolId]: !prev[schoolId]
+    }))
+  }
+
+  const expandAllLockSchools = () => {
+    const all: Record<string, boolean> = {}
+    locksBySchool.forEach(g => {
+      all[g.schoolId] = true
+    })
+    setExpandedLockSchools(all)
+  }
+
+  const collapseAllLockSchools = () => {
+    setExpandedLockSchools({})
+  }
   
   // Controleer of we in de toegestane periode zitten (25 juni t.e.m. 15 juli)
   const now = new Date();
@@ -405,6 +451,54 @@ export default function SchoolSettings() {
     }
     setRemovingLockKey(null)
   }
+
+  const renderLocksTable = (locksList: any[], showSchoolCol: boolean) => (
+    <div className={styles.tableContainer}>
+      <table className={styles.table}>
+        <thead>
+          <tr>
+            {showSchoolCol && <th>School</th>}
+            <th>Gesloten Datum</th>
+            <th>Reden / Omschrijving</th>
+            <th>Actie</th>
+          </tr>
+        </thead>
+        <tbody>
+          {locksList.map(l => {
+            const key = `${l.school_id}_${l.lock_date}`
+            return (
+              <tr key={key}>
+                {showSchoolCol && (
+                  <td style={{ fontWeight: 600 }}>{l.schools?.name || 'Onbekend'}</td>
+                )}
+                <td>{formatUnlockDate(l.lock_date)}</td>
+                <td>
+                  {l.reason ? (
+                    <span style={{ color: 'var(--text-main)', fontWeight: 500 }}>
+                      {l.reason}
+                    </span>
+                  ) : (
+                    <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                      Geen reden opgegeven
+                    </span>
+                  )}
+                </td>
+                <td>
+                  <button 
+                    className={styles.btnDanger}
+                    onClick={() => handleRemoveLock(l.school_id, l.lock_date, l.schools?.name || 'School')}
+                    disabled={removingLockKey === key}
+                  >
+                    {removingLockKey === key ? 'Bezig...' : 'Weer openen'}
+                  </button>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
 
   if (loading) return <div>Laden...</div>
 
@@ -761,59 +855,98 @@ export default function SchoolSettings() {
 
         {/* LIJST MET GESLOTEN DAGEN */}
         <div className={styles.activeTableContainer}>
-          <div className={styles.activeTableTitle}>
-            <span>📅</span>
-            <span>Geplande en actieve sluitingen ({activeLocks.length})</span>
+          <div className={styles.activeTableHeader}>
+            <div className={styles.activeTableTitle}>
+              <span>📅</span>
+              <span>Geplande en actieve sluitingen ({activeLocks.length})</span>
+            </div>
+
+            {schools.length > 1 && activeLocks.length > 0 && (
+              <div className={styles.locksControls}>
+                <div className={styles.viewToggleGroup} role="group" aria-label="Weergave geplande sluitingen">
+                  <button
+                    type="button"
+                    onClick={() => setLocksViewMode('bySchool')}
+                    className={`${styles.viewToggleBtn} ${locksViewMode === 'bySchool' ? styles.viewToggleBtnActive : ''}`}
+                  >
+                    Per school
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLocksViewMode('all')}
+                    className={`${styles.viewToggleBtn} ${locksViewMode === 'all' ? styles.viewToggleBtnActive : ''}`}
+                  >
+                    Alle scholen
+                  </button>
+                </div>
+
+                {locksViewMode === 'bySchool' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={expandAllLockSchools}
+                      className={styles.actionBtn}
+                    >
+                      ▼ Alles uitklappen
+                    </button>
+                    <button
+                      type="button"
+                      onClick={collapseAllLockSchools}
+                      className={styles.actionBtn}
+                    >
+                      ▲ Alles inklappen
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
 
           {activeLocks.length === 0 ? (
             <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', fontStyle: 'italic' }}>
               Er zijn momenteel geen gesloten dagen geregistreerd.
             </p>
-          ) : (
-            <div className={styles.tableContainer}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>School</th>
-                    <th>Gesloten Datum</th>
-                    <th>Reden / Omschrijving</th>
-                    <th>Actie</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activeLocks.map(l => {
-                    const key = `${l.school_id}_${l.lock_date}`
-                    return (
-                      <tr key={key}>
-                        <td style={{ fontWeight: 600 }}>{l.schools?.name || 'Onbekend'}</td>
-                        <td>{formatUnlockDate(l.lock_date)}</td>
-                        <td>
-                          {l.reason ? (
-                            <span style={{ color: 'var(--text-main)', fontWeight: 500 }}>
-                              {l.reason}
-                            </span>
-                          ) : (
-                            <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                              Geen reden opgegeven
-                            </span>
-                          )}
-                        </td>
-                        <td>
-                          <button 
-                            className={styles.btnDanger}
-                            onClick={() => handleRemoveLock(l.school_id, l.lock_date, l.schools?.name || 'School')}
-                            disabled={removingLockKey === key}
-                          >
-                            {removingLockKey === key ? 'Bezig...' : 'Weer openen'}
-                          </button>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+          ) : schools.length > 1 && locksViewMode === 'bySchool' ? (
+            <div className={styles.schoolLockList}>
+              {locksBySchool.map(group => {
+                const isExpanded = !!expandedLockSchools[group.schoolId]
+                const count = group.locks.length
+
+                return (
+                  <div key={group.schoolId} className={styles.schoolLockCard}>
+                    <div
+                      className={`${styles.schoolLockHeader} ${isExpanded ? styles.schoolLockHeaderExpanded : ''}`}
+                      onClick={() => toggleLockSchool(group.schoolId)}
+                      title="Klik om de sluitingen voor deze school uit of in te vouwen"
+                    >
+                      <div className={styles.schoolLockHeaderLeft}>
+                        <span className={`${styles.chevron} ${isExpanded ? styles.chevronRotated : ''}`}>▶</span>
+                        <span className={styles.schoolLockName}>{group.schoolName}</span>
+                      </div>
+                      <span className={`${styles.lockCountBadge} ${count === 0 ? styles.lockCountBadgeEmpty : ''}`}>
+                        {count === 0
+                          ? 'Geen sluitingen'
+                          : `${count} ${count === 1 ? 'sluiting' : 'sluitingen'}`}
+                      </span>
+                    </div>
+
+                    {isExpanded && (
+                      <div className={styles.schoolLockBody}>
+                        {count === 0 ? (
+                          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', fontStyle: 'italic', margin: 0 }}>
+                            Er zijn momenteel geen geplande of actieve sluitingen voor {group.schoolName}.
+                          </p>
+                        ) : (
+                          renderLocksTable(group.locks, false)
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
             </div>
+          ) : (
+            renderLocksTable(activeLocks, true)
           )}
         </div>
       </div>

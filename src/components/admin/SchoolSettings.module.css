@@ -149,6 +149,162 @@
   gap: 0.5rem;
 }
 
+.activeTableHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.activeTableHeader .activeTableTitle {
+  margin-bottom: 0;
+}
+
+.locksControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.viewToggleGroup {
+  display: inline-flex;
+  background-color: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 2px;
+}
+
+.viewToggleBtn {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: none;
+  border-radius: calc(var(--radius-md) - 2px);
+  background-color: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.viewToggleBtn:hover {
+  color: var(--text-main);
+}
+
+.viewToggleBtnActive {
+  background-color: var(--surface);
+  color: var(--primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.actionBtn {
+  background-color: var(--background);
+  border: 1px solid var(--border);
+  color: var(--text-main);
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-md);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.actionBtn:hover {
+  background-color: var(--surface-hover);
+  border-color: var(--text-muted);
+}
+
+.schoolLockList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.schoolLockCard {
+  background-color: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+
+.schoolLockCard:hover {
+  border-color: rgba(225, 29, 72, 0.35);
+}
+
+.schoolLockHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.85rem 1.1rem;
+  background-color: var(--surface);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.2s;
+  gap: 0.75rem;
+}
+
+.schoolLockHeader:hover {
+  background-color: var(--surface-hover);
+}
+
+.schoolLockHeaderExpanded {
+  border-bottom: 1px solid var(--border);
+  background-color: rgba(225, 29, 72, 0.04);
+}
+
+.schoolLockHeaderLeft {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.chevron {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+  width: 16px;
+  display: inline-block;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.chevronRotated {
+  transform: rotate(90deg);
+  color: #e11d48;
+}
+
+.schoolLockName {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.lockCountBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-full);
+  font-size: 0.78rem;
+  font-weight: 600;
+  background-color: rgba(225, 29, 72, 0.12);
+  color: #e11d48;
+  white-space: nowrap;
+}
+
+.lockCountBadgeEmpty {
+  background-color: rgba(148, 163, 184, 0.15);
+  color: var(--text-muted);
+}
+
+.schoolLockBody {
+  padding: 0.85rem 1.1rem;
+  background-color: var(--background);
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
